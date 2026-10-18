@@ -149,6 +149,15 @@ test("home has many rows, each with a genre Kino knows, a ref to browse and at m
   assert.ok(tmdbCalls.length <= 20, "one TMDB call per row, within Kino's 20 per 10 s: " + tmdbCalls.length);
 });
 
+test("every title carries its genres, so the Home can file it in a row per genre (not only 'Películas' and 'Series')", async () => {
+  tmdbImpl = async () => ({ results: [{ id: 1, title: "A", poster_path: "/a.jpg", genre_ids: [28, 878, 12, 99999], release_date: "2024-01-01" }, { id: 2, title: "B", poster_path: "/b.jpg", genre_ids: [10759, 10765, 18] }, { id: 3, title: "C", poster_path: "/c.jpg" }] });
+  const items = (await plugin.home())[0].items;
+  assert.deepEqual(items[0].genres, ["Acción", "Ciencia ficción", "Aventura"]);
+  assert.deepEqual(items[1].genres, ["Acción", "Ciencia ficción", "Drama"]);
+  assert.equal(items[2].genres, undefined);
+  assert.ok((await plugin.browse("list:movie:top_rated", null)).items[0].genres.length > 0);
+});
+
 test("the genre rows are discover lists with some votes behind them", async () => {
   tmdbImpl = async () => ({ results: titles(5) });
   await plugin.home();

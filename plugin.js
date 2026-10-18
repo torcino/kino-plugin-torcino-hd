@@ -264,6 +264,22 @@ function torcinoAnswer(streams) {
 
 // ---- TMDB catalog helpers ----
 
+// TMDB's genre ids as names Kino knows (movie and TV ids). The Home files every title by its genres, one row per genre across
+// all plugins, so a title that carries none lands in the bare "Películas" / "Series" rows: that is why a Home with only the
+// row's own `genre` showed two rows. Kids, news and talk are types for Kino, not genres: the "kids" row covers them.
+const TMDB_GENRES = {
+  28: "Acción", 12: "Aventura", 16: "Animación", 35: "Comedia", 80: "Crimen", 99: "Documentales", 18: "Drama", 10751: "Familia",
+  14: "Fantasía", 36: "Historia", 27: "Terror", 9648: "Misterio", 10749: "Romance", 878: "Ciencia ficción", 53: "Suspenso",
+  10752: "Bélica", 37: "Western", 10759: "Acción", 10765: "Ciencia ficción", 10766: "Drama", 10764: "Reality", 10768: "Bélica",
+};
+
+/** The Kino genre names of a TMDB result (`genre_ids`), without repeats, at most 5. */
+function genresOf(raw) {
+  const names = new Set();
+  for (const id of Array.isArray(raw.genre_ids) ? raw.genre_ids : []) if (TMDB_GENRES[id]) names.add(TMDB_GENRES[id]);
+  return [...names].slice(0, 5);
+}
+
 function itemFromTmdb(raw, kind) {
   const isMovie = kind === "movie";
   const tmdbId = raw.id;
@@ -278,6 +294,7 @@ function itemFromTmdb(raw, kind) {
     overview: raw.overview || undefined,
     rating: raw.vote_average > 0 ? Math.round(raw.vote_average * 10) / 10 : undefined,
     ids: { tmdb: tmdbId },
+    genres: genresOf(raw).length ? genresOf(raw) : undefined,
   };
 }
 
