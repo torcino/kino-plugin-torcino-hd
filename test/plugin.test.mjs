@@ -8,17 +8,19 @@ import { validateManifest } from "../sdk/contract.mjs";
 const calls = [];
 let config = {};
 let respond = () => ({ streams: [] });
+const tmdbCalls = [];
+let tmdbImpl = async () => ({ results: [] });
 globalThis.kino = {
   lang: "es",
   config: { get: (k) => config[k] },
   fetch: async (url) => { calls.push(url); const body = respond(url); return { ok: true, status: 200, json: () => body }; },
   storage: { get: () => null, set() {}, keys: () => [], remove() {} },
-  tmdb: async () => ({}), meta: async () => null, rank: {},
+  tmdb: async (path, params) => { tmdbCalls.push({ path, params }); return tmdbImpl(path, params); }, meta: async () => null, rank: {},
   error: (code, message, opts = {}) => Object.assign(new Error(message), { code, ...opts }),
 };
 const plugin = await import("../plugin.js");
 
-beforeEach(() => { calls.length = 0; config = {}; respond = () => ({ streams: [] }); });
+beforeEach(() => { calls.length = 0; tmdbCalls.length = 0; config = {}; respond = () => ({ streams: [] }); tmdbImpl = async () => ({ results: [] }); });
 
 const hash = (n) => String(n).padStart(40, "a");
 /** A Torrentio stream: `name` "Torrentio\n<quality>", `title` "<torrent>\n<file>\n👤 seeds 💾 size ⚙️ provider". */
@@ -127,3 +129,75 @@ test("an invalid debrid setup is refused with a message in the person's language
   assert.deepEqual(await plugin.validateSettings({ debridProvider: "realdebrid", debridApiKey: "" }), { debridApiKey: "Ingresa la clave de API de tu proveedor debrid." });
   assert.equal(await plugin.validateSettings({ debridProvider: "none" }), null);
 });
+
+// ---- home and browse ----
+
+const GENRES = ["peliculas", "series", "anime", "infantil", "documentales", "deportes", "noticias", "musica", "entretenimiento", "otros"];
+const titles = (n, withPoster = true) => Array.from({ length: n }, (_, i) => ({ id: 1000 + i, title: "T" + i, name: "T" + i, release_date: "2024-01-01", ...(withPoster ? { poster_path: "/p" + i + ".jpg" } : {}) }));
+
+test("home has many rows, each with a genre Kino knows, a ref to browse and at most 20 titles", async () => {
+  tmdbImpl = async () => ({ results: titles(40), page: 1, total_pages: 5 });
+  const rows = await plugin.home();
+  assert.ok(rows.length >= 10 && rows.length <= 20, "rows: " + rows.length);
+  assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
+  for (const r of rows) {
+    assert.ok(GENRES.includes(r.genre), r.id + " genre " + r.genre);
+    assert.ok(r.ref && r.title && r.items.length > 0 && r.items.length <= 20, r.id);
+    assert.ok(r.items.every((i) => i.poster && i.ref && i.kind));
+  }
+  assert.ok(rows.some((r) => r.genre === "series") && rows.some((r) => r.genre === "infantil") && rows.some((r) => r.genre === "documentales"));
+  assert.ok(tmdbCalls.length <= 20, "one TMDB call per row, within Kino's 20 per 10 s: " + tmdbCalls.length);
+});
+
+test("the genre rows are discover lists with some votes behind them", async () => {
+  tmdbImpl = async () => ({ results: titles(5) });
+  await plugin.home();
+  const action = tmdbCalls.find((c) => c.params?.with_genres === 28);
+  assert.equal(action.path, "/discover/movie");
+  assert.equal(action.params["vote_count.gte"], 200);
+});
+
+test("a row that fails or has no posters is left out, the others are still shown", async () => {
+  tmdbImpl = async (path) => {
+    if (path === "/movie/upcoming") throw new Error("boom");
+    if (path === "/movie/top_rated") return { results: titles(5, false) };
+    return { results: titles(5) };
+  };
+  const rows = await plugin.home();
+  assert.ok(!rows.some((r) => r.id === "upcoming" || r.id === "top-movies"));
+  assert.ok(rows.length >= 10);
+});
+
+test("when no row can be loaded the person gets a readable error", async () => {
+  tmdbImpl = async () => { throw new Error("down"); };
+  await assert.rejects(() => plugin.home(), (e) => e.code === "unavailable" && e.userMessage === "El servicio no está disponible en este momento.");
+});
+
+test("rows are named in the person's language", async () => {
+  tmdbImpl = async () => ({ results: titles(3) });
+  globalThis.kino.lang = "en";
+  try { assert.equal((await plugin.home())[0].title, "Trending movies"); } finally { globalThis.kino.lang = "es"; }
+});
+
+test("every home row's ref opens its own list in Ver más, page after page", async () => {
+  tmdbImpl = async (path, params) => ({ results: titles(30), page: params.page, total_pages: 3 });
+  const rows = await plugin.home();
+  for (const row of rows) {
+    tmdbCalls.length = 0;
+    const first = await plugin.browse(row.ref, null);
+    assert.ok(first.items.length > 0, row.ref);
+    assert.equal(first.next, "2", row.ref);
+    assert.equal(tmdbCalls[0].path, HOME_PATHS[row.id], row.ref + " -> " + tmdbCalls[0].path);
+    const last = await plugin.browse(row.ref, "3");
+    assert.equal(last.next, undefined);
+  }
+  assert.deepEqual(await plugin.browse("nonsense", null), { items: [] });
+  assert.deepEqual(await plugin.browse("list:movie:../account", null), { items: [] });
+});
+
+const HOME_PATHS = {
+  "trending-movies": "/trending/movie/week", "now-playing": "/movie/now_playing", upcoming: "/movie/upcoming", "top-movies": "/movie/top_rated",
+  "trending-series": "/trending/tv/week", "on-the-air": "/tv/on_the_air", "top-series": "/tv/top_rated",
+  "g-action": "/discover/movie", "g-comedy": "/discover/movie", "g-scifi": "/discover/movie", "g-horror": "/discover/movie",
+  "g-drama": "/discover/movie", kids: "/discover/movie", docs: "/discover/movie",
+};

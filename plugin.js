@@ -46,6 +46,18 @@ const STRINGS = {
     noMeta: "No se encontró información de este título.",
     trendingMovies: "Películas populares",
     trendingSeries: "Series populares",
+    nowPlaying: "En cines ahora",
+    upcoming: "Próximos estrenos",
+    topMovies: "Películas mejor valoradas",
+    onTheAir: "Series en emisión",
+    topSeries: "Series mejor valoradas",
+    kids: "Para los niños",
+    docs: "Documentales",
+    gAction: "Acción",
+    gComedy: "Comedia",
+    gSciFi: "Ciencia ficción",
+    gHorror: "Terror",
+    gDrama: "Drama",
     cacheCleared: "Caché de IDs vaciada.",
     debridKeyRequired: "Ingresa la clave de API de tu proveedor debrid.",
     torcino: "Torcino",
@@ -56,6 +68,18 @@ const STRINGS = {
     noMeta: "No metadata found for this title.",
     trendingMovies: "Trending movies",
     trendingSeries: "Trending series",
+    nowPlaying: "In theaters now",
+    upcoming: "Coming soon",
+    topMovies: "Top rated movies",
+    onTheAir: "Series on the air",
+    topSeries: "Top rated series",
+    kids: "For kids",
+    docs: "Documentaries",
+    gAction: "Action",
+    gComedy: "Comedy",
+    gSciFi: "Science fiction",
+    gHorror: "Horror",
+    gDrama: "Drama",
     cacheCleared: "ID cache cleared.",
     debridKeyRequired: "Enter your debrid provider's API key.",
     torcino: "Torcino",
@@ -271,24 +295,43 @@ const titlesOf = (query) => [query.q, query.originalTitle, ...(query.altTitles |
 
 // ---- home ----
 
+/**
+ * The Home rows, in order. `genre` is one of Kino's ten ids (it lines the rows up with other plugins' in the Categorías tab) and
+ * `ref` makes the row browsable ("Ver más"). `path` is the TMDB list behind it; `params` narrow it (a genre of /discover).
+ */
+const HOME_ROWS = [
+  { id: "trending-movies", title: "trendingMovies", genre: "peliculas", ref: "trend:movie", kind: "movie", path: "/trending/movie/week" },
+  { id: "now-playing", title: "nowPlaying", genre: "peliculas", ref: "list:movie:now_playing", kind: "movie", path: "/movie/now_playing" },
+  { id: "upcoming", title: "upcoming", genre: "peliculas", ref: "list:movie:upcoming", kind: "movie", path: "/movie/upcoming" },
+  { id: "top-movies", title: "topMovies", genre: "peliculas", ref: "list:movie:top_rated", kind: "movie", path: "/movie/top_rated" },
+  { id: "trending-series", title: "trendingSeries", genre: "series", ref: "trend:tv", kind: "tv", path: "/trending/tv/week" },
+  { id: "on-the-air", title: "onTheAir", genre: "series", ref: "list:tv:on_the_air", kind: "tv", path: "/tv/on_the_air" },
+  { id: "top-series", title: "topSeries", genre: "series", ref: "list:tv:top_rated", kind: "tv", path: "/tv/top_rated" },
+  { id: "g-action", title: "gAction", genre: "peliculas", ref: "genre:movie:28", kind: "movie", path: "/discover/movie", params: { with_genres: 28 } },
+  { id: "g-comedy", title: "gComedy", genre: "peliculas", ref: "genre:movie:35", kind: "movie", path: "/discover/movie", params: { with_genres: 35 } },
+  { id: "g-scifi", title: "gSciFi", genre: "peliculas", ref: "genre:movie:878", kind: "movie", path: "/discover/movie", params: { with_genres: 878 } },
+  { id: "g-horror", title: "gHorror", genre: "peliculas", ref: "genre:movie:27", kind: "movie", path: "/discover/movie", params: { with_genres: 27 } },
+  { id: "g-drama", title: "gDrama", genre: "peliculas", ref: "genre:movie:18", kind: "movie", path: "/discover/movie", params: { with_genres: 18 } },
+  { id: "kids", title: "kids", genre: "infantil", ref: "genre:movie:10751", kind: "movie", path: "/discover/movie", params: { with_genres: 10751 } },
+  { id: "docs", title: "docs", genre: "documentales", ref: "genre:movie:99", kind: "movie", path: "/discover/movie", params: { with_genres: 99 } },
+];
+
+// A discover list sorted by popularity is full of titles nobody has voted on: ask for some votes.
+const DISCOVER = { sort_by: "popularity.desc", "vote_count.gte": 200 };
+
+async function homeRow(row) {
+  const res = await kino.tmdb(row.path, { ...(row.path.startsWith("/discover") ? DISCOVER : {}), ...(row.params || {}) });
+  // a row of posters: what has none looks broken
+  const items = (res?.results || []).filter((r) => r.poster_path).slice(0, 20).map((r) => itemFromTmdb(r, row.kind));
+  return items.length ? { id: row.id, title: t(row.title), genre: row.genre, ref: row.ref, items } : null;
+}
+
 export async function home() {
-  const [movies, tv] = await Promise.all([kino.tmdb("/trending/movie/week"), kino.tmdb("/trending/tv/week")]);
-  return [
-    {
-      id: "trending-movies",
-      title: t("trendingMovies"),
-      genre: "peliculas",
-      ref: "popular:movie",
-      items: (movies?.results || []).slice(0, 20).map((r) => itemFromTmdb(r, "movie")),
-    },
-    {
-      id: "trending-series",
-      title: t("trendingSeries"),
-      genre: "series",
-      ref: "popular:tv",
-      items: (tv?.results || []).slice(0, 20).map((r) => itemFromTmdb(r, "tv")),
-    },
-  ];
+  // Every row on its own: one that fails or comes back empty is left out, the rest of the Home is still shown.
+  const settled = await Promise.allSettled(HOME_ROWS.map(homeRow));
+  const rows = settled.map((r) => (r.status === "fulfilled" ? r.value : null)).filter(Boolean);
+  if (!rows.length) throw kino.error("unavailable", "no home row could be loaded", { userMessage: t("unavailable") });
+  return rows;
 }
 
 // ---- search ----
@@ -322,24 +365,28 @@ export async function search(query) {
 
 export async function browse(ref, cursor) {
   const page = cursor ? Number(cursor) : 1;
-  let res, kind;
+  let path, params = { page }, kind;
 
-  if (ref.startsWith("popular:")) {
-    kind = ref.slice(8); // "movie" or "tv"
-    res = await kino.tmdb(kind === "tv" ? "/tv/popular" : "/movie/popular", { page });
-  } else if (ref.startsWith("genre:")) {
-    const parts = ref.split(":");
-    kind = parts[1]; // "movie" or "tv"
-    res = await kino.tmdb(kind === "tv" ? "/discover/tv" : "/discover/movie", {
-      with_genres: parts[2],
-      sort_by: "popularity.desc",
-      page,
-    });
+  const parts = String(ref).split(":");
+  if (parts[0] === "trend" && (parts[1] === "movie" || parts[1] === "tv")) {
+    kind = parts[1];
+    path = `/trending/${kind}/week`;
+  } else if (parts[0] === "list" && (parts[1] === "movie" || parts[1] === "tv") && /^[a-z_]+$/.test(parts[2] || "")) {
+    kind = parts[1];
+    path = `/${kind}/${parts[2]}`;
+  } else if (parts[0] === "popular" && (parts[1] === "movie" || parts[1] === "tv")) {
+    kind = parts[1];
+    path = `/${kind}/popular`;
+  } else if (parts[0] === "genre" && (parts[1] === "movie" || parts[1] === "tv") && /^\d+$/.test(parts[2] || "")) {
+    kind = parts[1];
+    path = `/discover/${kind}`;
+    params = { ...DISCOVER, with_genres: parts[2], page };
   } else {
     return { items: [] };
   }
 
-  const items = (res?.results || []).map((r) => itemFromTmdb(r, kind));
+  const res = await kino.tmdb(path, params);
+  const items = (res?.results || []).filter((r) => r.poster_path).map((r) => itemFromTmdb(r, kind));
   const next = res?.page < res?.total_pages ? String(page + 1) : undefined;
   return { items, next };
 }

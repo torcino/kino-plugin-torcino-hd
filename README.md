@@ -35,6 +35,13 @@ Plugins → **+** → type the repository address (`owner/repo`) → accept. The
 | Ordenar por, Calidad mínima, Fuentes de torrents | How Torrentio sorts and filters (a minimum quality removes what is below it). |
 | **Con Torcino**: Calidad máxima, Tamaño máximo | A torrent plays while it downloads, so Torcino gets a light one with many seeders: within these limits (1080p and 8 GB by default), most seeders first. If nothing fits, the smallest is offered. |
 
+## The Home
+
+Fourteen rows from TMDB, each with one of Kino's genres so they also line up in the **Categorías** tab with other plugins' rows, and
+each browsable with "Ver más": trending movies, in theaters now, coming soon, top rated, trending series, series on the air, top rated
+series, and movies by genre (action, comedy, science fiction, horror, drama), kids and documentaries. A row that fails or has no posters
+is left out; the rest of the Home is still shown.
+
 ## How it picks for Torcino
 
 1. Torrents within the quality and size limits, most seeders first, then the better picture, then the smaller file.

@@ -1,7 +1,7 @@
 {
   "id": "torcino-hd",
   "name": "Torcino HD",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 11,
   "entry": "plugin.js",
   "description": "Películas y series en HD y 4K desde fuentes de torrents. Con debrid, descarga directa; sin debrid, usa la app Torcino (github.com/torcino/torcino).",
