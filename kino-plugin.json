@@ -1,0 +1,102 @@
+{
+  "id": "torcino-hd",
+  "name": "Torcino HD",
+  "version": "1.0.0",
+  "apiVersion": 11,
+  "entry": "plugin.js",
+  "description": "Películas, series y anime en HD y 4K desde fuentes de torrents. Sin debrid usa Torcino; con debrid, descarga directa.",
+  "author": "torcino",
+  "homepage": "https://github.com/torcino/kino-plugin-torcino-hd",
+  "hosts": ["torrentio.strem.fun"],
+  "capabilities": ["search", "home", "browse", "episodes", "resolve", "externalResolve"],
+  "categories": ["movies", "series", "anime"],
+  "externalResolver": {
+    "package": "com.kino.torcino"
+  },
+  "color": "#5B21B6",
+  "theme": {
+    "accent": "#7C3AED",
+    "onAccent": "#FFFFFF",
+    "background": "#09090F",
+    "surface": "#13101F",
+    "highlight": "#A78BFA"
+  },
+  "debug": false,
+  "telemetry": true,
+  "settings": [
+    {
+      "key": "debridSection",
+      "label": "Servicio debrid",
+      "type": "section",
+      "hint": "Real-Debrid, AllDebrid u otro servicio convierte los torrents en descarga directa. Sin debrid, los torrents se abren con Torcino."
+    },
+    {
+      "key": "debridProvider",
+      "label": "Proveedor",
+      "type": "select",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "Ninguno (usa Torcino)" },
+        { "value": "realdebrid", "label": "Real-Debrid" },
+        { "value": "alldebrid", "label": "AllDebrid" },
+        { "value": "premiumize", "label": "Premiumize" },
+        { "value": "debridlink", "label": "DebridLink" },
+        { "value": "torbox", "label": "TorBox" },
+        { "value": "offcloud", "label": "Offcloud" }
+      ]
+    },
+    {
+      "key": "debridApiKey",
+      "label": "Clave de API",
+      "type": "text",
+      "hint": "Tu clave de API del proveedor debrid seleccionado."
+    },
+    {
+      "key": "sourcesSection",
+      "label": "Fuentes y calidad",
+      "type": "section"
+    },
+    {
+      "key": "sort",
+      "label": "Ordenar por",
+      "type": "select",
+      "default": "qualitysize",
+      "options": [
+        { "value": "qualitysize", "label": "Calidad y tamaño" },
+        { "value": "quality", "label": "Solo calidad" },
+        { "value": "size", "label": "Tamaño" },
+        { "value": "seeds", "label": "Semillas" }
+      ]
+    },
+    {
+      "key": "qualityFilter",
+      "label": "Calidad mínima",
+      "type": "select",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "Todas" },
+        { "value": "4k", "label": "4K y superior" },
+        { "value": "1080p", "label": "1080p y superior" },
+        { "value": "720p", "label": "720p y superior" }
+      ]
+    },
+    {
+      "key": "providers",
+      "label": "Fuentes de torrents",
+      "type": "text",
+      "hint": "Fuentes separadas por | (ej. yts|eztv|rarbg). Vacío = todas."
+    },
+    {
+      "key": "cacheSection",
+      "label": "Caché",
+      "type": "section",
+      "hint": "Los IDs de IMDB se guardan para no pedirlos de nuevo en cada reproducción."
+    },
+    {
+      "key": "clearCache",
+      "label": "Vaciar caché",
+      "type": "action",
+      "confirm": "¿Vaciar la caché de IDs?"
+    }
+  ]
+}
