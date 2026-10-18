@@ -1,9 +1,10 @@
 {
   "id": "torcino-hd",
   "name": "Torcino HD",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "apiVersion": 11,
   "entry": "plugin.js",
+  "icon": "icon.png",
   "description": "Películas y series en HD y 4K desde fuentes de torrents. Con debrid, descarga directa; sin debrid, usa la app Torcino (github.com/torcino/torcino).",
   "author": "torcino",
   "homepage": "https://github.com/torcino/kino-plugin-torcino-hd",
@@ -25,8 +26,8 @@
   "externalResolver": {
     "package": "com.kino.torcino",
     "apk": {
-      "url": "https://github.com/torcino/torcino/releases/download/v0.1.0/torcino-0.1.0-universal.apk",
-      "sha256": "3af42620e8b1485c7fb497432ae33d09350436cc1cbf20935ce0c86770c9b8f2",
+      "url": "https://github.com/torcino/torcino/releases/download/v0.1.1/torcino-0.1.1-universal.apk",
+      "sha256": "b9734aa6172bc3ce713e37260eb6500f6c2ac41e82b2940a47be6a2f7c73b1e3",
       "label": "Torcino"
     }
   },
