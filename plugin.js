@@ -100,11 +100,14 @@ const BELOW = {
   "720p": "480p,scr,cam",
 };
 
-/** @param {{ debrid?: boolean }} [opts] debrid: false builds the config without the debrid provider (to ask for magnets). */
+/**
+ * @param {{ debrid?: boolean, providers?: string }} [opts] debrid: false builds the config without the debrid provider (to ask
+ * for magnets); providers: these torrent sources instead of the setting's.
+ */
 function buildConfig(opts = {}) {
   const useDebrid = opts.debrid !== false;
   const parts = [];
-  const providers = String(kino.config.get("providers") || "").trim().replace(/\s+/g, "");
+  const providers = String(opts.providers ?? kino.config.get("providers") ?? "").trim().replace(/\s+/g, "");
   if (providers) parts.push("providers=" + providers);
   parts.push("sort=" + String(kino.config.get("sort") || "qualitysize"));
   const qf = String(kino.config.get("qualityFilter") || "all");
@@ -126,6 +129,28 @@ function debridOn() {
 }
 
 // ---- Torrentio API ----
+
+// Torrentio's Spanish-language sources (Spain and Latin America, "Dual-Lat" included): the default sources have little of it
+const SPANISH_PROVIDERS = "mejortorrent,wolfmax4k,cinecalidad";
+
+/** The "Audio language" setting: "esen" (default: Spanish and English, Spanish first), "es" or "all". */
+function languageSetting() {
+  const v = String(kino.config.get("language") || "esen");
+  return v === "es" || v === "all" ? v : "esen";
+}
+
+/**
+ * Torrentio's streams for a title. For Spanish and English the Spanish sources are asked as well (best effort) and merged in,
+ * since the person's own source list would otherwise hide them.
+ */
+async function fetchAllStreams(type, id, opts) {
+  const main = fetchStreams(type, id, opts);
+  if (languageSetting() === "all") return main;
+  const spanish = fetchStreams(type, id, { ...opts, providers: SPANISH_PROVIDERS }).catch(() => []);
+  const [a, b] = await Promise.all([main, spanish]);
+  const seen = new Set(a.map((x) => x.infoHash || x.url));
+  return [...a, ...b.filter((x) => !seen.has(x.infoHash || x.url))];
+}
 
 // type: "movie" | "series"; id: "tt1234567" or "tt1234567:1:5" (an episode)
 async function fetchStreams(type, id, opts) {
@@ -166,6 +191,26 @@ function sizeToGb(value, unit) {
   return null;
 }
 
+/** Regional-indicator pairs are flags: 🇪🇸 is "ES". */
+function flagsOf(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/([\u{1F1E6}-\u{1F1FF}])([\u{1F1E6}-\u{1F1FF}])/gu)) {
+    out.push(String.fromCharCode(m[1].codePointAt(0) - 0x1F1E6 + 65, m[2].codePointAt(0) - 0x1F1E6 + 65));
+  }
+  return out;
+}
+
+const ENGLISH_FLAGS = new Set(["GB", "US", "AU", "CA", "IE", "NZ"]);
+const SPANISH_FLAGS = new Set(["ES", "MX", "AR", "CO", "CL", "PE", "VE", "UY", "EC", "BO", "PY", "CR", "PA", "DO", "GT", "HN", "SV", "NI", "CU", "PR"]);
+
+/** What the "Audio language" setting lets through: "es" only Spanish, "esen" not another language, "all" everything. */
+function allowedByLanguage(stream) {
+  const language = languageSetting();
+  if (language === "es") return stream.spanish;
+  if (language === "esen") return !stream.otherLanguage;
+  return true;
+}
+
 /** One Torrentio stream as the fields this plugin uses. Torrentio puts the details in `title` (older ones: `description`). */
 function parseStream(s) {
   // name: "Torrentio\n4k HDR" or "[RD+] Torrentio\n1080p"
@@ -192,16 +237,23 @@ function parseStream(s) {
     .map((x) => x.slice(8))
     .filter((x) => /^(udp|http|https):\/\//.test(x));
 
+  // The audio languages: flags on the lines after the info line ("Multi Audio / 🇬🇧 / 🇮🇹"), words in the name
+  const infoAt = lines.indexOf(info);
+  const flags = flagsOf(infoAt >= 0 ? lines.slice(infoAt + 1).join(" ") : "");
+  const spanish = flags.some((f) => SPANISH_FLAGS.has(f)) || /castellano|latino|espa[nñ]ol|\bspanish\b|\bdual[- ]?lat\b|\[es-en\]/i.test(text);
+  // Another language: audio flags with neither Spanish nor English among them, or a Cyrillic title that says nothing of English
+  const otherLanguage = !spanish && ((flags.length > 0 && !flags.some((f) => ENGLISH_FLAGS.has(f))) || (/[\u0400-\u04FF]/.test(lines[0] || "") && !/\b(eng|english)\b/i.test(text)));
   const resolution = resolutionOf(quality) || resolutionOf(text);
 
   const parts = [];
+  if (spanish) parts.push("ES");
   if (providerTag) parts.push(providerTag[0].toUpperCase() + providerTag.slice(1));
   if (quality) parts.push(quality);
   if (sizeLabel) parts.push(sizeLabel);
   if (seeds && !isHttp) parts.push("👤 " + seeds);
   const label = parts.join(" · ").slice(0, 48) || "Stream";
 
-  return { isHttp, infoHash, fileIdx, filename, trackers, url: isHttp ? s.url : null, label, quality, resolution, seeds, sizeGb };
+  return { isHttp, infoHash, fileIdx, filename, trackers, url: isHttp ? s.url : null, label, quality, resolution, seeds, sizeGb, spanish, otherLanguage };
 }
 
 /** A magnet within the ref limit: the file index only when known, the trackers Torrentio gave (else the defaults), trimmed to fit. */
@@ -235,13 +287,14 @@ function pickForTorcino(streams) {
   const seen = new Set();
   const all = streams.filter((s) => {
     if (!s.infoHash) return false;
+    if (!allowedByLanguage(s)) return false;
     const key = s.infoHash + ":" + (s.fileIdx ?? "-");
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
   const fits = all.filter((s) => (s.resolution === 0 || s.resolution <= maxRes) && (maxGb === 0 || s.sizeGb == null || s.sizeGb <= maxGb));
-  const byBest = (a, b) => (b.seeds - a.seeds) || (b.resolution - a.resolution) || ((a.sizeGb ?? 1e9) - (b.sizeGb ?? 1e9));
+  const byBest = (a, b) => (languageSetting() === "all" ? 0 : Number(b.spanish) - Number(a.spanish)) || (b.seeds - a.seeds) || (b.resolution - a.resolution) || ((a.sizeGb ?? 1e9) - (b.sizeGb ?? 1e9));
   if (fits.length) return fits.sort(byBest);
   return all.sort((a, b) => ((a.sizeGb ?? 1e9) - (b.sizeGb ?? 1e9)) || byBest(a, b));
 }
@@ -487,10 +540,11 @@ export async function resolve(ref) {
     throw kino.error("not_found", "unknown ref: " + ref.slice(0, 40));
   }
 
-  let streams = (await fetchStreams(torType, torId)).map(parseStream);
+  let streams = (await fetchAllStreams(torType, torId)).map(parseStream);
 
   // Direct links (debrid): the first plays, the next ones are copies, and Torcino's best torrents close the list
-  const http = streams.filter((s) => s.isHttp);
+  const http = streams.filter((s) => s.isHttp && allowedByLanguage(s));
+  if (languageSetting() !== "all") http.sort((a, b) => Number(b.spanish) - Number(a.spanish)); // stable: Torrentio's order within each
   if (http.length) {
     const [main, ...rest] = http;
     const torcino = torcinoAnswer(streams);
@@ -502,7 +556,7 @@ export async function resolve(ref) {
   }
 
   // A debrid service is set but has nothing cached: ask again without it, for the magnets
-  if (debridOn()) streams = (await fetchStreams(torType, torId, { debrid: false })).map(parseStream);
+  if (debridOn()) streams = (await fetchAllStreams(torType, torId, { debrid: false })).map(parseStream);
 
   const answer = torcinoAnswer(streams);
   if (answer) return answer;

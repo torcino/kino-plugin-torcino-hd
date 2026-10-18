@@ -63,9 +63,63 @@ test("a debrid account with nothing cached falls back to magnets, asked again WI
   config = { debridProvider: "realdebrid", debridApiKey: "KEY" };
   respond = (url) => (url.includes("realdebrid=") ? { streams: [] } : { streams: [stream(1)] });
   const a = await plugin.resolve("ep:tt1:1:1");
-  assert.equal(calls.length, 2);
-  assert.ok(!calls[1].includes("KEY") && !calls[1].includes("realdebrid="));
+  const withoutKey = calls.filter((u) => !u.includes("realdebrid="));
+  assert.ok(calls.length > withoutKey.length && withoutKey.length > 0);
+  assert.ok(withoutKey.every((u) => !u.includes("KEY")));
   assert.equal(a.external.protocol, "magnet");
+});
+
+/** A Torrentio stream with audio language flags on the line after the info line, and a name that may say "Castellano". */
+const langStream = (n, { flags = "", name = "Movie.1080p.x265", seeds = 50 } = {}) => ({
+  name: "Torrentio\n1080p",
+  title: `${name}\nMovie.mkv\n👤 ${seeds} 💾 2.0 GB ⚙️ YTS` + (flags ? `\nMulti Audio / ${flags}` : ""),
+  infoHash: hash(n),
+});
+
+test("by default Spanish and English come (Spanish first) and other languages do not; 'Todos' brings everything", async () => {
+  respond = (url) => (url.includes("providers=") ? { streams: [] } : { streams: [
+    langStream(1, { flags: "🇬🇧", seeds: 500 }),
+    langStream(2, { name: "Matrix [Castellano][ES-EN]", seeds: 5 }),
+    langStream(3, { flags: "🇷🇺", seeds: 900 }),
+    langStream(4, { flags: "🇫🇷 / 🇮🇹", seeds: 800 }),
+    langStream(5, { seeds: 1 }),
+  ] });
+  const a = await plugin.resolve("ep:tt1:1:1");
+  assert.match(a.external.ref, new RegExp("btih:" + hash(2)));
+  assert.deepEqual(a.alternatives.map((x) => x.ref), ["torcino:" + hash(1) + ":-", "torcino:" + hash(5) + ":-"]);
+  config = { language: "all" };
+  const all = await plugin.resolve("ep:tt1:1:1");
+  assert.equal(all.alternatives.length, 4);
+});
+
+test("'Solo español' leaves out what has no Spanish audio", async () => {
+  config = { language: "es" };
+  respond = (url) => (url.includes("providers=") ? { streams: [] } : { streams: [langStream(1, { flags: "🇬🇧", seeds: 500 }), langStream(2, { flags: "🇲🇽", seeds: 5 })] });
+  const a = await plugin.resolve("ep:tt1:1:1");
+  assert.match(a.external.ref, new RegExp("btih:" + hash(2)));
+  assert.equal(a.alternatives, undefined);
+  respond = () => ({ streams: [langStream(1, { flags: "🇬🇧" })] });
+  await assert.rejects(() => plugin.resolve("ep:tt1:1:1"), (e) => e.code === "not_found");
+});
+
+test("the Spanish sources are asked as well and merged without repeats; 'Todos' does not ask them", async () => {
+  respond = (url) => (url.includes("providers=mejortorrent,wolfmax4k,cinecalidad")
+    ? { streams: [langStream(7, { name: "Matrix 1080P-Dual-Lat", seeds: 0 }), langStream(1)] }
+    : { streams: [langStream(1), langStream(2)] });
+  const a = await plugin.resolve("ep:tt1:1:1");
+  assert.equal(calls.length, 2);
+  assert.match(calls[1], /providers=mejortorrent,wolfmax4k,cinecalidad\|/);
+  assert.match(a.external.ref, new RegExp("btih:" + hash(7)));
+  assert.equal(a.alternatives.length, 2);
+  calls.length = 0;
+  config = { language: "all" };
+  await plugin.resolve("ep:tt1:1:1");
+  assert.equal(calls.length, 1);
+});
+
+test("if the Spanish sources fail the answer still comes from the main request", async () => {
+  respond = (url) => { if (url.includes("providers=mejortorrent")) throw new Error("down"); return { streams: [langStream(1)] }; };
+  assert.match((await plugin.resolve("ep:tt1:1:1")).external.ref, new RegExp("btih:" + hash(1)));
 });
 
 test("for Torcino: most seeders within 1080p and 8 GB, not the biggest 4K", async () => {

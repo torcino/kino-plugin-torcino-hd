@@ -1,7 +1,7 @@
 {
   "id": "torcino-hd",
   "name": "Torcino HD",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "apiVersion": 11,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -103,6 +103,30 @@
       "type": "section"
     },
     {
+      "key": "language",
+      "label": "Idioma del audio",
+      "labelEn": "Audio language",
+      "type": "select",
+      "default": "esen",
+      "options": [
+        {
+          "value": "esen",
+          "label": "Español e inglés (español primero)",
+          "labelEn": "Spanish and English (Spanish first)"
+        },
+        {
+          "value": "es",
+          "label": "Solo español",
+          "labelEn": "Spanish only"
+        },
+        {
+          "value": "all",
+          "label": "Todos los idiomas",
+          "labelEn": "All languages"
+        }
+      ]
+    },
+    {
       "key": "sort",
       "label": "Ordenar por",
       "labelEn": "Sort by",
@@ -165,8 +189,8 @@
       "label": "Fuentes de torrents",
       "labelEn": "Torrent sources",
       "type": "text",
-      "hint": "Separadas por coma (ej. yts,eztv,1337x). Vacío = todas.",
-      "hintEn": "Separated by commas (e.g. yts,eztv,1337x). Empty = all."
+      "hint": "Separadas por coma (ej. yts,eztv). Vacío = todas. El español va aparte.",
+      "hintEn": "Separated by commas (e.g. yts,eztv). Empty = all. Spanish is asked apart."
     },
     {
       "key": "torcinoSection",
