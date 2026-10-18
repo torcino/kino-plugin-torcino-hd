@@ -142,6 +142,20 @@ test("the limits come from the settings", async () => {
   assert.match((await plugin.resolve("ep:tt1:1:1")).external.ref, new RegExp("btih:" + hash(1)));
 });
 
+test("what Torcino gets follows the setting: most seeders, best picture or lightest", async () => {
+  respond = () => ({ streams: [
+    stream(1, { q: "720p", seeds: 300, size: "1.8 GB" }),
+    stream(2, { q: "1080p", seeds: 40, size: "2.5 GB" }),
+    stream(3, { q: "1080p", seeds: 10, size: "0.9 GB" }),
+  ] });
+  const first = async () => (await plugin.resolve("ep:tt1:1:1")).external.ref.match(/btih:(a+\d)/)[1];
+  assert.equal(await first(), "a".repeat(39) + "1");
+  config = { torcinoPick: "quality" };
+  assert.equal(await first(), "a".repeat(39) + "2");
+  config = { torcinoPick: "size" };
+  assert.equal(await first(), "a".repeat(39) + "3");
+});
+
 test("when nothing fits the limits the smallest torrent is offered, not an error", async () => {
   respond = () => ({ streams: [stream(1, { q: "4k", size: "60 GB" }), stream(2, { q: "4k", size: "20 GB" })] });
   assert.match((await plugin.resolve("ep:tt1:1:1")).external.ref, new RegExp("btih:" + hash(2)));
@@ -262,5 +276,5 @@ const HOME_PATHS = {
   "trending-movies": "/trending/movie/week", "now-playing": "/movie/now_playing", upcoming: "/movie/upcoming", "top-movies": "/movie/top_rated",
   "trending-series": "/trending/tv/week", "on-the-air": "/tv/on_the_air", "top-series": "/tv/top_rated",
   "g-action": "/discover/movie", "g-comedy": "/discover/movie", "g-scifi": "/discover/movie", "g-horror": "/discover/movie",
-  "g-drama": "/discover/movie", kids: "/discover/movie", docs: "/discover/movie",
+  "g-drama": "/discover/movie", kids: "/discover/movie", docs: "/discover/movie", anime: "/discover/tv",
 };
