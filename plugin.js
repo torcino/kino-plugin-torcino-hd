@@ -230,7 +230,8 @@ const MAX_QUALITY = { "720p": 720, "1080p": 1080, "4k": 2160 };
  */
 function pickForTorcino(streams) {
   const maxRes = MAX_QUALITY[String(kino.config.get("torcinoMaxQuality") || "1080p")] || 1080;
-  const maxGb = Number(kino.config.get("torcinoMaxSize") ?? "8") || 0;
+  const sizeSetting = String(kino.config.get("torcinoMaxSize") ?? "").trim();
+  const maxGb = sizeSetting === "" ? 8 : Number(sizeSetting) || 0; // "0" is "no limit"; an unset value is the default
   const seen = new Set();
   const all = streams.filter((s) => {
     if (!s.infoHash) return false;

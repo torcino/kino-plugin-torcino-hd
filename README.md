@@ -23,7 +23,7 @@ the universal APK from that release and checks its sha256 before handing it to A
 sideload any of the files above.
 
 The sha256 of each file is published next to it in the release (`.sha256`). The one pinned in this plugin's manifest is for
-`torcino-0.1.0-universal.apk`.
+`torcino-0.1.1-universal.apk`.
 
 ## Install the plugin in Kino
 
