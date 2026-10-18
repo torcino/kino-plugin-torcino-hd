@@ -1,5 +1,5 @@
 // @ts-check
-// Kino plugin: Torcino HD — movies and series in HD and 4K from torrent sources, through Torrentio.
+// Kino plugin: Torrentio — movies and series in HD and 4K from torrent sources, through Torrentio.
 // Debrid service configured → direct HTTPS streams. No debrid (or nothing cached) → a magnet link handed to the
 // Torcino app (com.kino.torcino, https://github.com/torcino/torcino), which plays the torrent while it downloads.
 //

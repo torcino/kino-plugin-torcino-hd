@@ -1,7 +1,7 @@
 {
   "id": "torcino-hd",
-  "name": "Torcino HD",
-  "version": "1.3.0",
+  "name": "Torrentio",
+  "version": "1.3.1",
   "apiVersion": 11,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -31,13 +31,13 @@
       "label": "Torcino"
     }
   },
-  "color": "#5B21B6",
+  "color": "#0F766E",
   "theme": {
-    "accent": "#7C3AED",
-    "onAccent": "#FFFFFF",
-    "background": "#09090F",
-    "surface": "#13101F",
-    "highlight": "#A78BFA"
+    "accent": "#14B8A6",
+    "onAccent": "#04201C",
+    "background": "#06141A",
+    "surface": "#0E222A",
+    "highlight": "#5EEAD4"
   },
   "debug": false,
   "telemetry": true,

@@ -1,4 +1,4 @@
-# Torcino HD — a Kino plugin
+# Torrentio — a Kino plugin
 
 Movies and series in HD and 4K from torrent sources (through [Torrentio](https://torrentio.strem.fun)), with the catalog from
 TMDB. It needs Kino 0.9.66 or newer.
