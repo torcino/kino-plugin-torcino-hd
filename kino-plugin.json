@@ -1,17 +1,34 @@
 {
   "id": "torcino-hd",
   "name": "Torcino HD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 11,
   "entry": "plugin.js",
-  "description": "Películas, series y anime en HD y 4K desde fuentes de torrents. Sin debrid usa Torcino; con debrid, descarga directa.",
+  "description": "Películas y series en HD y 4K desde fuentes de torrents. Con debrid, descarga directa; sin debrid, usa la app Torcino (github.com/torcino/torcino).",
   "author": "torcino",
   "homepage": "https://github.com/torcino/kino-plugin-torcino-hd",
-  "hosts": ["torrentio.strem.fun"],
-  "capabilities": ["search", "home", "browse", "episodes", "resolve", "externalResolve"],
-  "categories": ["movies", "series", "anime"],
+  "hosts": [
+    "torrentio.strem.fun"
+  ],
+  "capabilities": [
+    "search",
+    "home",
+    "browse",
+    "episodes",
+    "resolve",
+    "externalResolve"
+  ],
+  "categories": [
+    "movies",
+    "series"
+  ],
   "externalResolver": {
-    "package": "com.kino.torcino"
+    "package": "com.kino.torcino",
+    "apk": {
+      "url": "https://github.com/torcino/torcino/releases/download/v0.1.0/torcino-0.1.0-universal.apk",
+      "sha256": "3af42620e8b1485c7fb497432ae33d09350436cc1cbf20935ce0c86770c9b8f2",
+      "label": "Torcino"
+    }
   },
   "color": "#5B21B6",
   "theme": {
@@ -27,76 +44,201 @@
     {
       "key": "debridSection",
       "label": "Servicio debrid",
+      "labelEn": "Debrid service",
       "type": "section",
-      "hint": "Real-Debrid, AllDebrid u otro servicio convierte los torrents en descarga directa. Sin debrid, los torrents se abren con Torcino."
+      "hint": "Real-Debrid, AllDebrid u otro servicio convierte los torrents en descarga directa. Sin debrid, los torrents se abren con la app Torcino: https://github.com/torcino/torcino/releases/latest",
+      "hintEn": "A debrid service (Real-Debrid, AllDebrid…) turns torrents into direct downloads. Without one, torrents open with the Torcino app: https://github.com/torcino/torcino/releases/latest"
     },
     {
       "key": "debridProvider",
       "label": "Proveedor",
+      "labelEn": "Provider",
       "type": "select",
       "default": "none",
       "options": [
-        { "value": "none", "label": "Ninguno (usa Torcino)" },
-        { "value": "realdebrid", "label": "Real-Debrid" },
-        { "value": "alldebrid", "label": "AllDebrid" },
-        { "value": "premiumize", "label": "Premiumize" },
-        { "value": "debridlink", "label": "DebridLink" },
-        { "value": "torbox", "label": "TorBox" },
-        { "value": "offcloud", "label": "Offcloud" }
+        {
+          "value": "none",
+          "label": "Ninguno (usa Torcino)",
+          "labelEn": "None (use Torcino)"
+        },
+        {
+          "value": "realdebrid",
+          "label": "Real-Debrid"
+        },
+        {
+          "value": "alldebrid",
+          "label": "AllDebrid"
+        },
+        {
+          "value": "premiumize",
+          "label": "Premiumize"
+        },
+        {
+          "value": "debridlink",
+          "label": "DebridLink"
+        },
+        {
+          "value": "torbox",
+          "label": "TorBox"
+        },
+        {
+          "value": "offcloud",
+          "label": "Offcloud"
+        }
       ]
     },
     {
       "key": "debridApiKey",
       "label": "Clave de API",
-      "type": "text",
-      "hint": "Tu clave de API del proveedor debrid seleccionado."
+      "labelEn": "API key",
+      "type": "password",
+      "hint": "Clave de tu proveedor debrid. Se guarda cifrada aquí.",
+      "hintEn": "Your debrid provider's key. Stored encrypted here."
     },
     {
       "key": "sourcesSection",
       "label": "Fuentes y calidad",
+      "labelEn": "Sources and quality",
       "type": "section"
     },
     {
       "key": "sort",
       "label": "Ordenar por",
+      "labelEn": "Sort by",
       "type": "select",
       "default": "qualitysize",
       "options": [
-        { "value": "qualitysize", "label": "Calidad y tamaño" },
-        { "value": "quality", "label": "Solo calidad" },
-        { "value": "size", "label": "Tamaño" },
-        { "value": "seeds", "label": "Semillas" }
+        {
+          "value": "qualitysize",
+          "label": "Calidad y tamaño",
+          "labelEn": "Quality and size"
+        },
+        {
+          "value": "quality",
+          "label": "Solo calidad",
+          "labelEn": "Quality only"
+        },
+        {
+          "value": "size",
+          "label": "Tamaño",
+          "labelEn": "Size"
+        },
+        {
+          "value": "seeders",
+          "label": "Semillas",
+          "labelEn": "Seeders"
+        }
       ]
     },
     {
       "key": "qualityFilter",
       "label": "Calidad mínima",
+      "labelEn": "Minimum quality",
       "type": "select",
       "default": "all",
       "options": [
-        { "value": "all", "label": "Todas" },
-        { "value": "4k", "label": "4K y superior" },
-        { "value": "1080p", "label": "1080p y superior" },
-        { "value": "720p", "label": "720p y superior" }
+        {
+          "value": "all",
+          "label": "Todas",
+          "labelEn": "All"
+        },
+        {
+          "value": "4k",
+          "label": "4K",
+          "labelEn": "4K"
+        },
+        {
+          "value": "1080p",
+          "label": "1080p y superior",
+          "labelEn": "1080p and above"
+        },
+        {
+          "value": "720p",
+          "label": "720p y superior",
+          "labelEn": "720p and above"
+        }
       ]
     },
     {
       "key": "providers",
       "label": "Fuentes de torrents",
+      "labelEn": "Torrent sources",
       "type": "text",
-      "hint": "Fuentes separadas por | (ej. yts|eztv|rarbg). Vacío = todas."
+      "hint": "Separadas por coma (ej. yts,eztv,1337x). Vacío = todas.",
+      "hintEn": "Separated by commas (e.g. yts,eztv,1337x). Empty = all."
+    },
+    {
+      "key": "torcinoSection",
+      "label": "Con Torcino",
+      "labelEn": "With Torcino",
+      "type": "section",
+      "hint": "Un torrent se reproduce mientras se descarga: conviene uno ligero y con muchas semillas. Estos límites solo aplican a la opción de Torcino.",
+      "hintEn": "A torrent plays while it downloads, so a light one with many seeders is best. These limits only apply to the Torcino option."
+    },
+    {
+      "key": "torcinoMaxQuality",
+      "label": "Calidad máxima",
+      "labelEn": "Maximum quality",
+      "type": "select",
+      "default": "1080p",
+      "options": [
+        {
+          "value": "720p",
+          "label": "720p"
+        },
+        {
+          "value": "1080p",
+          "label": "1080p"
+        },
+        {
+          "value": "4k",
+          "label": "4K (pesa mucho)",
+          "labelEn": "4K (heavy)"
+        }
+      ]
+    },
+    {
+      "key": "torcinoMaxSize",
+      "label": "Tamaño máximo",
+      "labelEn": "Maximum size",
+      "type": "select",
+      "default": "8",
+      "options": [
+        {
+          "value": "3",
+          "label": "3 GB"
+        },
+        {
+          "value": "8",
+          "label": "8 GB"
+        },
+        {
+          "value": "15",
+          "label": "15 GB"
+        },
+        {
+          "value": "0",
+          "label": "Sin límite",
+          "labelEn": "No limit"
+        }
+      ]
     },
     {
       "key": "cacheSection",
       "label": "Caché",
+      "labelEn": "Cache",
       "type": "section",
-      "hint": "Los IDs de IMDB se guardan para no pedirlos de nuevo en cada reproducción."
+      "hint": "Los IDs de IMDB se guardan para no pedirlos de nuevo en cada reproducción.",
+      "hintEn": "IMDB ids are kept so they are not asked again on every play."
     },
     {
       "key": "clearCache",
       "label": "Vaciar caché",
+      "labelEn": "Clear cache",
       "type": "action",
-      "confirm": "¿Vaciar la caché de IDs?"
+      "confirm": "¿Vaciar la caché de IDs?",
+      "confirmEn": "Clear the ID cache?"
     }
-  ]
+  ],
+  "streamHosts": "any"
 }
